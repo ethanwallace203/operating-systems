@@ -43,4 +43,6 @@ entry("sbrk");
 entry("pause");
 entry("uptime");
 entry("sync");
-entry("getfilenum")
+entry("getfilenum");
+entry("getpinfo");
+entry("setStride");

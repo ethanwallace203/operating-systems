@@ -5,10 +5,13 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "pstat.h"
 
 struct cpu cpus[NCPU];
 
 struct proc proc[NPROC];
+
+int passTotal = 0;
 
 struct proc *initproc;
 
@@ -102,6 +105,30 @@ allocpid()
   return pid;
 }
 
+void sendpinfo(struct pstat *ps){
+  struct proc *p;
+  int index = 0;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state == UNUSED){
+      ps->inuse[index] = 0;
+      ps->pid[index] = 0;
+      ps->runtime[index] = 0;
+      ps->pass[index] = 0;
+      release(&p->lock);
+    } else {
+      ps->inuse[index] = 1;
+      ps->pid[index] = p->pid;
+      ps->runtime[index] = p->runtime;
+      ps->pass[index] = p->pass;
+      release(&p->lock);
+    }
+    index++;
+  }
+  ps->passTotal = passTotal;
+}
+
 // Look in the process table for an UNUSED proc.
 // If found, initialize state required to run in the kernel,
 // and return with p->lock held.
@@ -124,6 +151,9 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->runtime = 0;
+  p->pass = 0;
+  p->stride = 1;
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -410,7 +440,7 @@ kwait(uint64 addr)
       return -1;
     }
 
-    // Wait for a child to exit.
+    // Wait for a child to exit.l;.
     sleep_prepare(p); //DOC: wait-sleep
     release(&wait_lock);
     sleep();
@@ -441,31 +471,30 @@ scheduler(void)
     intr_on();
     intr_off();
 
-    int found = 0;
+    struct proc *lowest = 0;
     for (p = proc; p < &proc[NPROC]; p++) {
       acquire(&p->lock);
-      if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
-
-        // Don't re-enable interrupts on release.
-        mycpu()->intena = 0;
-
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
+      if (p->state == RUNNABLE && (lowest == 0|| p->pass < lowest->pass)) {
+        lowest = p;
       }
       release(&p->lock);
     }
-    if (found == 0) {
-      // nothing to run; stop running on this core until an interrupt.
+    if (lowest == 0) {
       asm volatile("wfi");
+      continue;
     }
+    acquire(&lowest->lock);
+    if (lowest-> state == RUNNABLE){
+      lowest->state = RUNNING;
+      c->proc = lowest;
+      lowest->runtime++;
+      lowest->pass += lowest->stride;
+      passTotal += lowest->stride;
+      swtch(&c->context, &lowest->context);
+      mycpu()->intena = 0;
+      c->proc = 0;
+    }
+    release(&lowest->lock);
   }
 }
 

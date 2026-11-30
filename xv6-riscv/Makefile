@@ -30,6 +30,7 @@ OBJS = \
   $K/plic.o \
   $K/virtio_disk.o
 
+
 # riscv64-unknown-elf- or riscv64-linux-gnu-
 # perhaps in /opt/riscv/bin
 #TOOLPREFIX = 
@@ -151,6 +152,9 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 	$U/_testfilenum\
+	$U/_pinfo\
+	$U/_hardwork
+
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

@@ -2,6 +2,8 @@
 
 struct stat;
 
+struct pstat;
+
 // system calls
 int fork(void);
 int exit(int) __attribute__((noreturn));
@@ -26,6 +28,8 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+int getpinfo(struct pstat *);
+int setStride(int);
 
 // ulib.c
 int stat(const char *, struct stat *);

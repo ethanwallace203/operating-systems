@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "pstat.h"
 
 uint64
 sys_exit(void)
@@ -20,6 +21,39 @@ uint64
 sys_getpid(void)
 {
   return myproc()->pid;
+}
+
+uint64
+sys_getpinfo(void)
+{
+  uint64 userAddress;
+  struct pstat ps;
+
+  argaddr(0, &userAddress);
+  if(userAddress == 0){
+    return -1;
+  } 
+  sendpinfo(&ps);
+  pagetable_t table = myproc()->pagetable;
+  uint64 pstatSize = sizeof(struct pstat);
+  uint64 addrSize = myproc()->sz;
+  if(copyout(table, addrSize, userAddress, (char *)&ps, pstatSize) < 0){
+    return -1;
+  }
+  return 0;
+}
+
+uint64
+sys_setStride(void)
+{
+  int p;
+
+  argint(0, &p);
+  if(p < 1){
+    return(-1);
+  }
+  myproc()->stride = p;
+  return(0);
 }
 
 uint64
