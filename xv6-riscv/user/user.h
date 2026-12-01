@@ -29,7 +29,8 @@ int pause(int);
 int uptime(void);
 int sync(void);
 int getpinfo(struct pstat *);
-int setStride(int);
+int setstride(int);
+int pgaccess(void *, int, void *);
 
 // ulib.c
 int stat(const char *, struct stat *);

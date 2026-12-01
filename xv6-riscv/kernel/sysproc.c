@@ -44,7 +44,7 @@ sys_getpinfo(void)
 }
 
 uint64
-sys_setStride(void)
+sys_setstride(void)
 {
   int p;
 
@@ -54,6 +54,28 @@ sys_setStride(void)
   }
   myproc()->stride = p;
   return(0);
+}
+
+uint64
+sys_pgaccess(void)
+{
+  uint64 start;
+  int pageNum;
+  uint64 userAdd;
+  int mask = 0;
+  argaddr(0, &start);
+  argint(1, &pageNum);
+  argaddr(2, &userAdd);
+  if((pageNum > 32) || (pageNum < 0)) {
+    return -1;
+  }
+  if (pgaccess(myproc()->pagetable, start, pageNum, &mask) < 0) {
+    return -1;
+  }
+  if (copyout(myproc()->pagetable, myproc()->sz, userAdd, (char *)&mask, sizeof(mask)) < 0) {
+    return -1;
+  }
+  return 0;
 }
 
 uint64

@@ -153,7 +153,8 @@ UPROGS=\
 	$U/_sync\
 	$U/_testfilenum\
 	$U/_pinfo\
-	$U/_hardwork
+	$U/_hardwork\
+	$U/_pgaccessTester
 
 
 fs.img: mkfs/mkfs README $(UPROGS)
