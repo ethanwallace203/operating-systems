@@ -12,6 +12,7 @@ struct cpu cpus[NCPU];
 struct proc proc[NPROC];
 
 int passTotal = 0;
+int MaxPassTotal = 100000000;
 
 struct proc *initproc;
 
@@ -507,6 +508,18 @@ scheduler(void)
       lowest->runtime++;
       lowest->pass += lowest->stride;
       passTotal += lowest->stride;
+      if(passTotal >= MaxPassTotal){
+        for (p = proc; p < &proc[NPROC]; p++){
+          if (p == lowest){
+            p->pass = 0;
+          } else {
+            acquire(&p->lock);
+            p->pass = 0;
+            release(&p->lock);
+          }
+          passTotal = 0;
+        }
+      }
       swtch(&c->context, &lowest->context);
       mycpu()->intena = 0;
       c->proc = 0;
