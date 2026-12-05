@@ -7,6 +7,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "fs.h"
+#include <math.h>
 
 /*
  * the kernel's page table.
@@ -277,6 +278,54 @@ freewalk(pagetable_t pagetable)
     }
   }
   kfree((void *)pagetable);
+}
+
+static void
+vmprint_level(pagetable_t pagetable, int depth)
+{
+  for (int i = 0; i < 512; i++) {
+    pte_t pte = pagetable[i];
+    uint64 child = PTE2PA(pte);
+    if ((pte & PTE_V) == 0) {
+      continue;
+    }
+    for (int j = 0; j < depth; j++) {
+      printk(" ..");
+    }
+    printk("%d: pte %p pa %p\n", i, (void *)pte, (void *)child);
+    if ((pte & (PTE_R | PTE_W | PTE_X)) == 0) {
+      vmprint_level((pagetable_t)child, (depth + 1));
+    }
+  }
+}
+
+void
+vmprint(pagetable_t pagetable)
+{
+  printk("page table %p\n", pagetable);
+  vmprint_level(pagetable, 1);
+}
+
+int 
+pgaccess(pagetable_t pagetable, uint64 start, int numPages, int * mask)
+{
+  *mask = 0;
+  pte_t *pte = 0; 
+  for (int i = 0; i < numPages; i++) {
+    uint64 va = start + i * PGSIZE;
+    if (va >= MAXVA) {
+      return -1;
+    }
+    pte = walk(pagetable, va, 0);
+    if ((pte == 0) || !(*pte & PTE_V)){
+      return -1;
+    }
+    if (*pte & PTE_A) {
+      *mask |= 1 << i;
+      *pte ^= PTE_A;
+    }
+  }
+  return 0;
 }
 
 // Free user memory pages,

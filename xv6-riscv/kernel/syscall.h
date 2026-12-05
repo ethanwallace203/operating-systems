@@ -22,3 +22,6 @@
 #define SYS_close  21
 #define SYS_sync   22
 #define SYS_getfilenum 23
+#define SYS_getpinfo 24
+#define SYS_setstride 25
+#define SYS_pgaccess 26
