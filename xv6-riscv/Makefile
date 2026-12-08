@@ -156,7 +156,9 @@ UPROGS=\
 	$U/_hardwork\
 	$U/_pgaccessTester\
 	$U/_usyscallTester\
-	$U/_schedualTest
+	$U/_symlinkTest\
+	$U/_suprSymlnkTest\
+	$U/_breakSym
 
 
 fs.img: mkfs/mkfs README $(UPROGS)

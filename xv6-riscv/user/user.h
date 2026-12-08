@@ -31,6 +31,7 @@ int sync(void);
 int getpinfo(struct pstat *);
 int setstride(int);
 int pgaccess(void *, int, void *);
+int symlink(const char *target, const char *path);
 
 // ulib.c
 int stat(const char *, struct stat *);
