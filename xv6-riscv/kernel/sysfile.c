@@ -333,6 +333,10 @@ sys_open(void)
   struct file *f;
   struct inode *ip;
   int n;
+  char target[MAXPATH];
+  uint checkpoint = 0;
+  int steps = 0;
+  int gap = 1;
 
   argint(1, &omode);
   if ((n = argstr(0, path, MAXPATH)) < 0)
@@ -352,6 +356,38 @@ sys_open(void)
       return -1;
     }
     ilock(ip);
+
+    /* LOOK FOR SYMLINK! */
+    while (ip->type == T_SYMLINK) {
+      if (ip->inum == checkpoint){
+        iunlockput(ip);
+        end_op();
+        return -1;
+      } 
+      steps++;
+      if (steps == gap) {
+        checkpoint = ip->inum;
+        steps = 0;
+        gap *= 2;
+      }
+
+      n = readi(ip, 0, (uint64)target, 0,
+                sizeof(target)); // read the inode to get the path
+      if (n < 0) {
+        iunlockput(ip);
+        end_op();
+        return -1;
+      }
+      target[n] = '\0'; // make sure it is null terminated
+      iunlockput(ip);
+
+      if ((ip = namei(target)) == 0) { // go get the inode
+        end_op();
+        return -1;
+      }
+      ilock(ip); //<-- lock the new inode so we can use it
+    }
+
     if (ip->type == T_DIR && omode != O_RDONLY) {
       iunlockput(ip);
       end_op();
@@ -526,5 +562,34 @@ sys_pipe(void)
     fileclose(wf);
     return -1;
   }
+  return 0;
+}
+
+uint64
+sys_symlink(void)
+{
+  char target[MAXPATH];
+  char path[MAXPATH];
+  struct inode *ip;
+  if (argstr(0, target, MAXPATH) < 0)
+    return -1;
+  if (argstr(1, path, MAXPATH) < 0)
+    return -1;
+  begin_op();
+  if ((ip = create(path, T_SYMLINK, 0, 0)) == 0) {
+    end_op();
+    return -1;
+  }
+  // Store target pathname in the symlink inode plus a terminating null.
+  if (writei(ip, 0, (uint64)target, 0, strlen(target) + 1) !=
+      strlen(target) + 1) {
+    iunlockput(ip);
+    end_op();
+    return -1;
+  }
+
+  iunlockput(ip);
+  end_op();
+
   return 0;
 }
